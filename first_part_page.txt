@@ -1,0 +1,690 @@
+Created At: 2026-07-06T12:59:02Z
+Completed At: 2026-07-06T12:59:02Z
+File Path: `file:///c:/Users/tejash.k/.gemini/antigravity/scratch/flowlens/frontend/src/app/page.tsx`
+Total Lines: 682
+Total Bytes: 35733
+Showing lines 1 to 682
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+1: 'use client';
+2: 
+3: import React, { useState, useEffect, useRef } from 'react';
+4: import { useRouter } from 'next/navigation';
+5: import {
+6:   Globe,
+7:   Settings2,
+8:   ArrowRight,
+9:   Monitor,
+10:   Camera,
+11:   Network,
+12:   Palette,
+13:   Link2,
+14:   Smartphone,
+15:   Download,
+16:   ChevronDown,
+17:   ChevronUp,
+18:   Users,
+19:   Zap,
+20:   Shield,
+21:   CheckCircle2,
+22:   X,
+23:   Mail,
+24:   Lock,
+25:   Eye,
+26:   EyeOff,
+27:   User,
+28:   LogIn,
+29:   Fish,
+30: } from 'lucide-react';
+31: 
+32: // ─── Auth Helper (localStorage placeholder for Phase 1) ───
+33: const AUTH_KEY = 'fishcrawl_user';
+34: 
+35: function getUser() {
+36:   if (typeof window === 'undefined') return null;
+37:   const raw = localStorage.getItem(AUTH_KEY);
+38:   if (!raw) return null;
+39:   try { return JSON.parse(raw); } catch { return null; }
+40: }
+41: 
+42: function setUser(user: { email: string; name: string }) {
+43:   localStorage.setItem(AUTH_KEY, JSON.stringify(user));
+44: }
+45: 
+46: function clearUser() {
+47:   localStorage.removeItem(AUTH_KEY);
+48: }
+49: 
+50: // ─── Section Visibility Hook (fade-in on scroll) ───
+51: function useInView(threshold = 0.15) {
+52:   const ref = useRef<HTMLDivElement>(null);
+53:   const [isVisible, setVisible] = useState(false);
+54:   useEffect(() => {
+55:     const el = ref.current;
+56:     if (!el) return;
+57:     const obs = new IntersectionObserver(
+58:       ([entry]) => { if (entry.isIntersecting) setVisible(true); },
+59:       { threshold }
+60:     );
+61:     obs.observe(el);
+62:     return () => obs.disconnect();
+63:   }, [threshold]);
+64:   return { ref, isVisible };
+65: }
+66: 
+67: // ─── FAQ Accordion Item ───
+68: function FaqItem({ q, a }: { q: string; a: string }) {
+69:   const [open, setOpen] = useState(false);
+70:   return (
+71:     <div className="border-b border-zinc-100 last:border-0">
+72:       <button
+73:         onClick={() => setOpen(!open)}
+74:         className="w-full flex items-center justify-between py-5 text-left group"
+75:       >
+76:         <span className="text-sm font-semibold text-zinc-800 group-hover:text-teal-700 transition-colors pr-4">{q}</span>
+77:         {open ? <ChevronUp className="w-4 h-4 text-zinc-400 shrink-0" /> : <ChevronDown className="w-4 h-4 text-zinc-400 shrink-0" />}
+78:       </button>
+79:       <div
+80:         className="overflow-hidden transition-all duration-300"
+81:         style={{ maxHeight: open ? '200px' : '0', opacity: open ? 1 : 0 }}
+82:       >
+83:         <p className="text-xs text-zinc-500 leading-relaxed pb-5">{a}</p>
+84:       </div>
+85:     </div>
+86:   );
+87: }
+88: 
+89: // ═══════════════════════════════════════════════════════════════════
+90: // MAIN HOMEPAGE
+91: // ═══════════════════════════════════════════════════════════════════
+92: export default function HomePage() {
+93:   const router = useRouter();
+94:   const [url, setUrl] = useState('');
+95:   const [showAuthModal, setShowAuthModal] = useState(false);
+96:   const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup');
+97:   const [authEmail, setAuthEmail] = useState('');
+98:   const [authPassword, setAuthPassword] = useState('');
+99:   const [authName, setAuthName] = useState('');
+100:   const [showPassword, setShowPassword] = useState(false);
+101:   const [authError, setAuthError] = useState('');
+102:   const [user, setUserState] = useState<{ email: string; name: string } | null>(null);
+103:   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+104: 
+105:   useEffect(() => {
+106:     setUserState(getUser());
+107:   }, []);
+108: 
+109:   const handleStartCrawl = (e: React.FormEvent) => {
+110:     e.preventDefault();
+111:     if (!url.trim()) return;
+112: 
+113:     // If logged in, go directly to dashboard
+114:     if (user) {
+115:       // Store the URL so dashboard can pick it up
+116:       sessionStorage.setItem('fishcrawl_pending_url', url);
+117:       router.push('/dashboard');
+118:       return;
+119:     }
+120: 
+121:     // Otherwise, show auth modal
+122:     setShowAuthModal(true);
+123:   };
+124: 
+125:   const handleAuth = (e: React.FormEvent) => {
+126:     e.preventDefault();
+127:     setAuthError('');
+128: 
+129:     if (!authEmail || !authPassword) {
+130:       setAuthError('Please fill in all fields.');
+131:       return;
+132:     }
+133:     if (authMode === 'signup' && !authName) {
+134:       setAuthError('Please enter your name.');
+135:       return;
+136:     }
+137: 
+138:     // Phase 1: Accept any credentials (placeholder)
+139:     const newUser = { email: authEmail, name: authName || authEmail.split('@')[0] };
+140:     setUser(newUser);
+141:     setUserState(newUser);
+142:     setShowAuthModal(false);
+143: 
+144:     // Now redirect to dashboard with the pending URL
+145:     if (url.trim()) {
+146:       sessionStorage.setItem('fishcrawl_pending_url', url);
+147:     }
+148:     router.push('/dashboard');
+149:   };
+150: 
+151:   const handleLogout = () => {
+152:     clearUser();
+153:     setUserState(null);
+154:   };
+155: 
+156:   // Section visibility hooks
+157:   const features = useInView();
+158:   const howItWorks = useInView();
+159:   const useCases = useInView();
+160:   const pricing = useInView();
+161:   const faq = useInView();
+162:   const ctaBanner = useInView();
+163: 
+164:   return (
+165:     <div className="flex flex-col min-h-screen bg-white">
+166:       {/* ═══════ NAVBAR ═══════ */}
+167:       <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-b border-zinc-100">
+168:         <div className="max-w-[1200px] mx-auto px-6 md:px-10 py-3 flex items-center justify-between">
+169:           {/* Logo */}
+170:           <div className="flex items-center space-x-2.5">
+171:             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-600 to-teal-700 flex items-center justify-center shadow-sm">
+172:               <Fish className="w-4.5 h-4.5 text-white" />
+173:             </div>
+174:             <span className="font-bold text-base tracking-tight text-zinc-900">Fishcrawl</span>
+175:           </div>
+176: 
+177:           {/* Desktop Nav Links */}
+178:           <div className="hidden md:flex items-center space-x-8">
+179:             <a href="#features" className="text-xs font-semibold text-zinc-500 hover:text-zinc-900 transition-colors">Features</a>
+180:             <a href="#how-it-works" className="text-xs font-semibold text-zinc-500 hover:text-zinc-900 transition-colors">How It Works</a>
+181:             <a href="#pricing" className="text-xs font-semibold text-zinc-500 hover:text-zinc-900 transition-colors">Pricing</a>
+182:             <a href="#faq" className="text-xs font-semibold text-zinc-500 hover:text-zinc-900 transition-colors">Faq</a>
+183:           </div>
+184: 
+185:           {/* Auth Buttons */}
+186:           <div className="hidden md:flex items-center space-x-3">
+187:             {user ? (
+188:               <div className="flex items-center space-x-3">
+189:                 <button
+190:                   onClick={() => router.push('/dashboard')}
+191:                   className="text-xs font-semibold text-zinc-600 hover:text-zinc-900 transition-colors"
+192:                 >
+193:                   Dashboard
+194:                 </button>
+195:                 <div className="flex items-center space-x-2 pl-3 border-l border-zinc-200">
+196:                   <div className="w-7 h-7 rounded-full bg-teal-50 border border-teal-100 flex items-center justify-center">
+197:                     <span className="text-[10px] font-bold text-teal-700 uppercase">{user.name.charAt(0)}</span>
+198:                   </div>
+199:                   <button onClick={handleLogout} className="text-[10px] font-semibold text-zinc-400 hover:text-red-500 transition-colors">
+200:                     Logout
+201:                   </button>
+202:                 </div>
+203:               </div>
+204:             ) : (
+205:               <>
+206:                 <button
+207:                   onClick={() => { setAuthMode('login'); setShowAuthModal(true); }}
+208:                   className="text-xs font-semibold text-zinc-600 hover:text-zinc-900 transition-colors"
+209:                 >
+210:                   Log In
+211:                 </button>
+212:                 <button
+213:                   onClick={() => { setAuthMode('signup'); setShowAuthModal(true); }}
+214:                   className="text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-2 rounded-xl transition-colors shadow-sm"
+215:                 >
+216:                   Get Started
+217:                 </button>
+218:               </>
+219:             )}
+220:           </div>
+221: 
+222:           {/* Mobile Menu Toggle */}
+223:           <button
+224:             className="md:hidden p-2 text-zinc-500"
+225:             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+226:           >
+227:             {mobileMenuOpen ? <X className="w-5 h-5" /> : (
+228:               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+229:             )}
+230:           </button>
+231:         </div>
+232: 
+233:         {/* Mobile Menu */}
+234:         {mobileMenuOpen && (
+235:           <div className="md:hidden border-t border-zinc-100 bg-white px-6 py-4 space-y-3 animate-fade-in">
+236:             <a href="#features" className="block text-sm font-medium text-zinc-700" onClick={() => setMobileMenuOpen(false)}>Features</a>
+237:             <a href="#how-it-works" className="block text-sm font-medium text-zinc-700" onClick={() => setMobileMenuOpen(false)}>How It Works</a>
+238:             <a href="#pricing" className="block text-sm font-medium text-zinc-700" onClick={() => setMobileMenuOpen(false)}>Pricing</a>
+239:             <a href="#faq" className="block text-sm font-medium text-zinc-700" onClick={() => setMobileMenuOpen(false)}>Faq</a>
+240:             <div className="pt-3 border-t border-zinc-100 space-y-2">
+241:               {user ? (
+242:                 <>
+243:                   <button onClick={() => { router.push('/dashboard'); setMobileMenuOpen(false); }} className="w-full text-sm font-semibold text-left text-zinc-700">Dashboard</button>
+244:                   <button onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="w-full text-sm font-semibold text-left text-red-500">Logout</button>
+245:                 </>
+246:               ) : (
+247:                 <>
+248:                   <button onClick={() => { setAuthMode('login'); setShowAuthModal(true); setMobileMenuOpen(false); }} className="w-full text-sm font-semibold text-left text-zinc-700">Log In</button>
+249:                   <button onClick={() => { setAuthMode('signup'); setShowAuthModal(true); setMobileMenuOpen(false); }} className="w-full bg-zinc-900 text-white text-sm font-semibold py-2.5 rounded-xl text-center">Get Started</button>
+250:                 </>
+251:               )}
+252:             </div>
+253:           </div>
+254:         )}
+255:       </nav>
+256: 
+257:       {/* ═══════ HERO SECTION ═══════ */}
+258:       <section className="pt-32 md:pt-44 pb-20 md:pb-28 px-6 md:px-10">
+259:         <div className="max-w-[720px] mx-auto text-center">
+260:           {/* Badge */}
+261:           <div className="inline-flex items-center space-x-2 bg-teal-50 border border-teal-100 text-teal-700 text-[10px] font-bold uppercase tracking-wider px-3.5 py-1.5 rounded-full mb-6 animate-fade-in-up">
+262:             <Zap className="w-3 h-3" />
+263:             <span>Ai-Powered Ux Exploration</span>
+264:           </div>
+265: 
+266:           <h1 className="text-4xl md:text-[56px] font-bold tracking-tight text-zinc-900 leading-[1.1] mb-4 animate-fade-in-up delay-100">
+267:             Crawl any website.<br />
+268:             <span className="text-teal-600">Capture every screen.</span>
+269:           </h1>
+270: 
+271:           <p className="text-sm md:text-base text-zinc-500 max-w-[480px] mx-auto leading-relaxed mb-10 animate-fade-in-up delay-200">
+272:             Automatically explore pages, capture high-quality screenshots, extract brand themes, and generate interactive user flow maps — in minutes.
+273:           </p>
+274: 
+275:           {/* URL Input */}
+276:           <form onSubmit={handleStartCrawl} className="w-full max-w-xl mx-auto animate-fade-in-up delay-300">
+277:             <div className="w-full bg-white border border-zinc-200 focus-within:border-teal-300 focus-within:ring-4 focus-within:ring-teal-500/10 rounded-2xl p-1.5 shadow-lg shadow-zinc-900/5 transition-all flex items-center">
+278:               <div className="flex items-center pl-3 pr-1 text-zinc-400">
+279:                 <Globe className="w-4 h-4" />
+280:               </div>
+281:               <input
+282:                 type="text"
+283:                 id="hero-url-input"
+284:                 placeholder="Paste any website URL..."
+285:                 className="flex-grow bg-transparent border-none outline-none focus:ring-0 text-sm py-3 px-2 text-zinc-900 placeholder-zinc-400"
+286:                 value={url}
+287:                 onChange={(e) => setUrl(e.target.value)}
+288:               />
+289:               <button
+290:                 type="submit"
+291:                 className="shrink-0 bg-teal-600 hover:bg-teal-700 active:scale-[0.97] text-white font-semibold text-xs px-5 py-3 rounded-xl flex items-center space-x-2 transition-all shadow-sm"
+292:               >
+293:                 <span>Start Crawl</span>
+294:                 <ArrowRight className="w-3.5 h-3.5" />
+295:               </button>
+296:             </div>
+297:           </form>
+298: 
+299:           {/* Trust line */}
+300:           <p className="text-[10px] text-zinc-400 mt-5 animate-fade-in-up delay-400">
+301:             No credit card required · Free tier available · Setup in 30 seconds
+302:           </p>
+303:         </div>
+304:       </section>
+305: 
+306:       {/* ═══════ SOCIAL PROOF ═══════ */}
+307:       <section className="border-t border-zinc-100 bg-zinc-50/50 py-10 px-6 md:px-10">
+308:         <div className="max-w-[1000px] mx-auto text-center">
+309:           <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-6">Trusted by designers, product managers, and engineering teams</p>
+310:           <div className="flex items-center justify-center flex-wrap gap-x-10 gap-y-4 opacity-40">
+311:             {['Acme Corp', 'Designify', 'FlowStack', 'PixelPerfect', 'UXLab'].map(name => (
+312:               <span key={name} className="text-sm font-bold text-zinc-500 tracking-tight">{name}</span>
+313:             ))}
+314:           </div>
+315:         </div>
+316:       </section>
+317: 
+318:       {/* ═══════ FEATURES ═══════ */}
+319:       <section id="features" className="py-20 md:py-28 px-6 md:px-10" ref={features.ref}>
+320:         <div className={`max-w-[1000px] mx-auto transition-all duration-700 ${features.isVisible ? 'animate-fade-in-up' : 'opacity-0 translate-y-6'}`}>
+321:           <div className="text-center mb-14">
+322:             <p className="text-[10px] font-bold uppercase tracking-widest text-teal-600 mb-3">Features</p>
+323:             <h2 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight mb-3">Everything you need to understand any product</h2>
+324:             <p className="text-sm text-zinc-500 max-w-[460px] mx-auto">One tool replaces hours of manual clicking, screenshotting, and documenting.</p>
+325:           </div>
+326: 
+327:           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+328:             {[
+329:               { icon: Camera, title: 'Screen Capture', desc: 'Automatically capture full-page and viewport-sized screenshots of every discoverable screen in high resolution.' },
+330:               { icon: Network, title: 'Flow Mapping', desc: 'Generate interactive, zoomable navigation graphs that visualize how every page connects to each other.' },
+331:               { icon: Palette, title: 'Brand Theme Extraction', desc: 'Extract colors, fonts, favicons, and key images from any website to understand its visual identity.' },
+332:               { icon: Link2, title: 'Link Discovery', desc: 'Crawl and index every internal link, building a complete sitemap of the product\'s information architecture.' },
+333:               { icon: Monitor, title: 'Multi-Device', desc: 'Crawl in desktop, tablet, or mobile viewports. Compare how the same product adapts across breakpoints.' },
+334:               { icon: Download, title: 'Export & Share', desc: 'Export screenshots, flow graphs, and brand data as reports. Copy flow structures directly into FigJam.' },
+335:             ].map(({ icon: Icon, title, desc }) => (
+336:               <div
+337:                 key={title}
+338:                 className="group bg-white border border-zinc-100 rounded-2xl p-6 hover:border-teal-200 hover:shadow-lg hover:shadow-teal-500/5 transition-all duration-300"
+339:               >
+340:                 <div className="w-10 h-10 rounded-xl bg-zinc-50 group-hover:bg-teal-50 border border-zinc-100 group-hover:border-teal-100 flex items-center justify-center mb-4 transition-colors">
+341:                   <Icon className="w-4.5 h-4.5 text-zinc-600 group-hover:text-teal-600 transition-colors" />
+342:                 </div>
+343:                 <h3 className="text-sm font-bold text-zinc-900 mb-1.5">{title}</h3>
+344:                 <p className="text-xs text-zinc-500 leading-relaxed">{desc}</p>
+345:               </div>
+346:             ))}
+347:           </div>
+348:         </div>
+349:       </section>
+350: 
+351:       {/* ═══════ HOW IT WORKS ═══════ */}
+352:       <section id="how-it-works" className="py-20 md:py-28 px-6 md:px-10 bg-zinc-50/50 border-t border-zinc-100" ref={howItWorks.ref}>
+353:         <div className={`max-w-[900px] mx-auto transition-all duration-700 ${howItWorks.isVisible ? 'animate-fade-in-up' : 'opacity-0 translate-y-6'}`}>
+354:           <div className="text-center mb-16">
+355:             <p className="text-[10px] font-bold uppercase tracking-widest text-teal-600 mb-3">How It Works</p>
+356:             <h2 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight mb-3">Three steps to full product visibility</h2>
+357:             <p className="text-sm text-zinc-500 max-w-[400px] mx-auto">From URL to complete documentation in minutes, not hours.</p>
+358:           </div>
+359: 
+360:           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-6">
+361:             {[
+362:               { step: '01', title: 'Paste a Url', desc: 'Enter any website or web app URL. Fishcrawl handles authentication prompts automatically.' },
+363:               { step: '02', title: 'Configure & Crawl', desc: 'Choose your device, set depth limits, and select what to extract. Hit start and let the crawler do its work.' },
+364:               { step: '03', title: 'Explore Results', desc: 'Browse captured screens, navigate the flow graph, review brand colors, and export everything you need.' },
+365:             ].map(({ step, title, desc }) => (
+366:               <div key={step} className="text-center md:text-left">
+367:                 <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-teal-50 border border-teal-100 mb-4">
+368:                   <span className="text-xs font-bold text-teal-700">{step}</span>
+369:                 </div>
+370:                 <h3 className="text-sm font-bold text-zinc-900 mb-2">{title}</h3>
+371:                 <p className="text-xs text-zinc-500 leading-relaxed">{desc}</p>
+372:               </div>
+373:             ))}
+374:           </div>
+375:         </div>
+376:       </section>
+377: 
+378:       {/* ═══════ USE CASES ═══════ */}
+379:       <section className="py-20 md:py-28 px-6 md:px-10 border-t border-zinc-100" ref={useCases.ref}>
+380:         <div className={`max-w-[1000px] mx-auto transition-all duration-700 ${useCases.isVisible ? 'animate-fade-in-up' : 'opacity-0 translate-y-6'}`}>
+381:           <div className="text-center mb-14">
+382:             <p className="text-[10px] font-bold uppercase tracking-widest text-teal-600 mb-3">Use Cases</p>
+383:             <h2 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight mb-3">Built for every team</h2>
+384:             <p className="text-sm text-zinc-500 max-w-[400px] mx-auto">Whether you build, design, test, or manage products.</p>
+385:           </div>
+386: 
+387:           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+388:             {[
+389:               {
+390:                 icon: Palette,
+391:                 role: 'Designers',
+392:                 desc: 'Audit competitor products, document existing user flows, and extract brand systems without manual screenshots.',
+393:                 highlight: 'Save 4+ hours per competitive audit'
+394:               },
+395:               {
+396:                 icon: Users,
+397:                 role: 'Product Managers',
+398:                 desc: 'Get a complete visual inventory of your product to identify gaps, redundancies, and improvement opportunities.',
+399:                 highlight: 'Full product visibility in minutes'
+400:               },
+401:               {
+402:                 icon: Shield,
+403:                 role: 'Qa Teams',
+404:                 desc: 'Capture every screen state across devices to verify visual consistency and catch regressions before release.',
+405:                 highlight: 'Automated visual regression baseline'
+406:               },
+407:               {
+408:                 icon: Zap,
+409:                 role: 'Developers',
+410:                 desc: 'Understand complex legacy codebases by seeing what users actually experience across every navigation path.',
+411:                 highlight: 'Navigate codebases visually'
+412:               },
+413:             ].map(({ icon: Icon, role, desc, highlight }) => (
+414:               <div key={role} className="bg-white border border-zinc-100 rounded-2xl p-6 hover:border-zinc-200 hover:shadow-md transition-all duration-300">
+415:                 <div className="flex items-start space-x-4">
+416:                   <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center shrink-0">
+417:                     <Icon className="w-4.5 h-4.5 text-teal-600" />
+418:                   </div>
+419:                   <div>
+420:                     <h3 className="text-sm font-bold text-zinc-900 mb-1">{role}</h3>
+421:                     <p className="text-xs text-zinc-500 leading-relaxed mb-3">{desc}</p>
+422:                     <span className="inline-flex items-center space-x-1.5 text-[10px] font-bold text-teal-600 bg-teal-50 px-2.5 py-1 rounded-full">
+423:                       <CheckCircle2 className="w-3 h-3" />
+424:                       <span>{highlight}</span>
+425:                     </span>
+426:                   </div>
+427:                 </div>
+428:               </div>
+429:             ))}
+430:           </div>
+431:         </div>
+432:       </section>
+433: 
+434:       {/* ═══════ PRICING ═══════ */}
+435:       <section id="pricing" className="py-20 md:py-28 px-6 md:px-10 bg-zinc-50/50 border-t border-zinc-100" ref={pricing.ref}>
+436:         <div className={`max-w-[1000px] mx-auto transition-all duration-700 ${pricing.isVisible ? 'animate-fade-in-up' : 'opacity-0 translate-y-6'}`}>
+437:           <div className="text-center mb-14">
+438:             <p className="text-[10px] font-bold uppercase tracking-widest text-teal-600 mb-3">Pricing</p>
+439:             <h2 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight mb-3">Simple, transparent pricing</h2>
+440:             <p className="text-sm text-zinc-500 max-w-[400px] mx-auto">Start free. Upgrade when you need more.</p>
+441:           </div>
+442: 
+443:           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+444:             {[
+445:               {
+446:                 name: 'Free',
+447:                 price: '$0',
+448:                 period: 'forever',
+449:                 desc: 'Perfect for trying things out',
+450:                 features: ['3 crawls per month', '5 pages per crawl', 'Desktop viewport', 'Screenshot capture', 'Basic flow graph'],
+451:                 cta: 'Get Started',
+452:                 popular: false,
+453:               },
+454:               {
+455:                 name: 'Pro',
+456:                 price: '$19',
+457:                 period: '/month',
+458:                 desc: 'For individuals and freelancers',
+459:                 features: ['Unlimited crawls', '50 pages per crawl', 'All viewports', 'Brand theme extraction', 'Export to FigJam', 'Priority support'],
+460:                 cta: 'Coming Soon',
+461:                 popular: true,
+462:               },
+463:               {
+464:                 name: 'Team',
+465:                 price: '$49',
+466:                 period: '/month',
+467:                 desc: 'For design and product teams',
+468:                 features: ['Everything in Pro', '200 pages per crawl', 'Shared workspaces', 'Team collaboration', 'Api access', 'Custom integrations'],
+469:                 cta: 'Coming Soon',
+470:                 popular: false,
+471:               },
+472:             ].map(({ name, price, period, desc, features: feats, cta, popular }) => (
+473:               <div
+474:                 key={name}
+475:                 className={`relative bg-white border rounded-2xl p-6 flex flex-col transition-all duration-300 ${
+476:                   popular
+477:                     ? 'border-teal-200 shadow-lg shadow-teal-500/10 ring-1 ring-teal-100'
+478:                     : 'border-zinc-100 hover:border-zinc-200 hover:shadow-md'
+479:                 }`}
+480:               >
+481:                 {popular && (
+482:                   <div className="absolute -top-3 left-1/2 -translate-x-1/2 text-[9px] font-bold uppercase tracking-widest bg-teal-600 text-white px-3 py-1 rounded-full">
+483:                     Most Popular
+484:                   </div>
+485:                 )}
+486:                 <div className="mb-5">
+487:                   <h3 className="text-sm font-bold text-zinc-900 mb-1">{name}</h3>
+488:                   <p className="text-[10px] text-zinc-500">{desc}</p>
+489:                 </div>
+490:                 <div className="flex items-baseline space-x-1 mb-6">
+491:                   <span className="text-3xl font-bold text-zinc-900">{price}</span>
+492:                   <span className="text-xs text-zinc-400">{period}</span>
+493:                 </div>
+494:                 <ul className="space-y-2.5 mb-8 flex-grow">
+495:                   {feats.map(f => (
+496:                     <li key={f} className="flex items-center space-x-2 text-xs text-zinc-600">
+497:                       <CheckCircle2 className="w-3.5 h-3.5 text-teal-500 shrink-0" />
+498:                       <span>{f}</span>
+499:                     </li>
+500:                   ))}
+501:                 </ul>
+502:                 <button
+503:                   onClick={() => {
+504:                     if (cta === 'Get Started') {
+505:                       if (user) { router.push('/dashboard'); } else { setAuthMode('signup'); setShowAuthModal(true); }
+506:                     }
+507:                   }}
+508:                   disabled={cta === 'Coming Soon'}
+509:                   className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all ${
+510:                     popular
+511:                       ? 'bg-teal-600 hover:bg-teal-700 text-white shadow-sm'
+512:                       : cta === 'Coming Soon'
+513:                         ? 'bg-zinc-100 text-zinc-400 cursor-not-allowed'
+514:                         : 'bg-zinc-900 hover:bg-zinc-800 text-white shadow-sm'
+515:                   }`}
+516:                 >
+517:                   {cta}
+518:                 </button>
+519:               </div>
+520:             ))}
+521:           </div>
+522:         </div>
+523:       </section>
+524: 
+525:       {/* ═══════ FAQ ═══════ */}
+526:       <section id="faq" className="py-20 md:py-28 px-6 md:px-10 border-t border-zinc-100" ref={faq.ref}>
+527:         <div className={`max-w-[640px] mx-auto transition-all duration-700 ${faq.isVisible ? 'animate-fade-in-up' : 'opacity-0 translate-y-6'}`}>
+528:           <div className="text-center mb-12">
+529:             <p className="text-[10px] font-bold uppercase tracking-widest text-teal-600 mb-3">Faq</p>
+530:             <h2 className="text-2xl md:text-3xl font-bold text-zinc-900 tracking-tight">Frequently asked questions</h2>
+531:           </div>
+532: 
+533:           <div className="bg-white border border-zinc-100 rounded-2xl px-6">
+534:             <FaqItem q="What types of websites can Fishcrawl handle?" a="Fishcrawl works with any publicly accessible website or web application. It can also handle authenticated pages — when it encounters a login form, it pauses and lets you provide credentials to continue crawling behind the login wall." />
+535:             <FaqItem q="How long does a typical crawl take?" a="A 5-page crawl typically completes in under 30 seconds. Larger crawls (25-50 pages) can take 2-5 minutes depending on the website's loading speed and complexity. The dynamic time estimator shows you real-time progress." />
+536:             <FaqItem q="Can I crawl the same site on different devices?" a="Yes! Fishcrawl supports desktop (1440px), tablet (768px), and mobile (390px) viewports. Each device crawl is stored separately, so you can compare how the same product adapts across breakpoints." />
+537:             <FaqItem q="What export formats are available?" a="You can export screenshots as PNG files, copy flow graph structures to FigJam, download brand theme data, and generate full crawl reports. More export formats are coming soon." />
+538:             <FaqItem q="Is my data secure?" a="All crawl data is processed locally on our secure servers and is never shared with third parties. You can delete any project and all associated data at any time." />
+539:           </div>
+540:         </div>
+541:       </section>
+542: 
+543:       {/* ═══════ CTA BANNER ═══════ */}
+544:       <section className="py-20 md:py-24 px-6 md:px-10 bg-zinc-900 border-t border-zinc-800" ref={ctaBanner.ref}>
+545:         <div className={`max-w-[600px] mx-auto text-center transition-all duration-700 ${ctaBanner.isVisible ? 'animate-fade-in-up' : 'opacity-0 translate-y-6'}`}>
+546:           <h2 className="text-2xl md:text-3xl font-bold text-white tracking-tight mb-3">Ready to explore?</h2>
+547:           <p className="text-sm text-zinc-400 mb-8">Start your first crawl for free. No credit card required.</p>
+548:           <button
+549:             onClick={() => {
+550:               if (user) { router.push('/dashboard'); } else { setAuthMode('signup'); setShowAuthModal(true); }
+551:             }}
+552:             className="inline-flex items-center space-x-2 bg-teal-500 hover:bg-teal-600 active:scale-[0.97] text-white font-semibold text-sm px-8 py-3.5 rounded-xl transition-all shadow-lg shadow-teal-500/20"
+553:           >
+554:             <span>Get Started Free</span>
+555:             <ArrowRight className="w-4 h-4" />
+556:           </button>
+557:         </div>
+558:       </section>
+559: 
+560:       {/* ═══════ FOOTER ═══════ */}
+561:       <footer className="border-t border-zinc-100 bg-white py-10 px-6 md:px-10">
+562:         <div className="max-w-[1000px] mx-auto">
+563:           <div className="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0">
+564:             <div className="flex items-center space-x-2.5">
+565:               <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-600 to-teal-700 flex items-center justify-center">
+566:                 <Fish className="w-3.5 h-3.5 text-white" />
+567:               </div>
+568:               <span className="font-bold text-sm tracking-tight text-zinc-900">Fishcrawl</span>
+569:             </div>
+570:             <div className="flex items-center space-x-6 text-[10px] text-zinc-400 font-semibold">
+571:               <a href="#features" className="hover:text-zinc-700 transition-colors">Features</a>
+572:               <a href="#pricing" className="hover:text-zinc-700 transition-colors">Pricing</a>
+573:               <a href="#faq" className="hover:text-zinc-700 transition-colors">Faq</a>
+574:             </div>
+575:             <p className="text-[10px] text-zinc-400 font-semibold">© 2026 Fishcrawl. All rights reserved.</p>
+576:           </div>
+577:         </div>
+578:       </footer>
+579: 
+580:       {/* ═══════ AUTH MODAL ═══════ */}
+581:       {showAuthModal && (
+582:         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+583:           <div className="absolute inset-0 bg-zinc-900/30 backdrop-blur-sm" onClick={() => setShowAuthModal(false)} />
+584:           <div className="relative bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-zinc-200 overflow-hidden animate-fade-in-up">
+585:             {/* Header */}
+586:             <div className="p-6 pb-0">
+587:               <div className="flex items-center justify-between mb-6">
+588:                 <div className="flex items-center space-x-2.5">
+589:                   <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-600 to-teal-700 flex items-center justify-center">
+590:                     <Fish className="w-4 h-4 text-white" />
+591:                   </div>
+592:                   <span className="font-bold text-sm text-zinc-900">Fishcrawl</span>
+593:                 </div>
+594:                 <button onClick={() => setShowAuthModal(false)} className="text-zinc-400 hover:text-zinc-700 transition-colors p-1">
+595:                   <X className="w-4 h-4" />
+596:                 </button>
+597:               </div>
+598: 
+599:               <h3 className="text-lg font-bold text-zinc-900 mb-1">
+600:                 {authMode === 'login' ? 'Welcome back' : 'Create your account'}
+601:               </h3>
+602:               <p className="text-xs text-zinc-500 mb-6">
+603:                 {authMode === 'login'
+604:                   ? 'Log in to access your dashboard and projects.'
+605:                   : 'Sign up to start crawling websites for free.'}
+606:               </p>
+607:             </div>
+608: 
+609:             {/* Form */}
+610:             <form onSubmit={handleAuth} className="px-6 pb-6 space-y-3">
+611:               {authMode === 'signup' && (
+612:                 <div className="relative">
+613:                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+614:                   <input
+615:                     type="text"
+616:                     placeholder="Full name"
+617:                     value={authName}
+618:                     onChange={e => setAuthName(e.target.value)}
+619:                     className="w-full bg-zinc-50 border border-zinc-200 focus:border-teal-300 focus:ring-2 focus:ring-teal-500/10 outline-none rounded-xl py-2.5 pl-10 pr-3 text-sm text-zinc-900 placeholder-zinc-400 transition-all"
+620:                   />
+621:                 </div>
+622:               )}
+623:               <div className="relative">
+624:                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+625:                 <input
+626:                   type="email"
+627:                   placeholder="Email address"
+628:                   value={authEmail}
+629:                   onChange={e => setAuthEmail(e.target.value)}
+630:                   className="w-full bg-zinc-50 border border-zinc-200 focus:border-teal-300 focus:ring-2 focus:ring-teal-500/10 outline-none rounded-xl py-2.5 pl-10 pr-3 text-sm text-zinc-900 placeholder-zinc-400 transition-all"
+631:                 />
+632:               </div>
+633:               <div className="relative">
+634:                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+635:                 <input
+636:                   type={showPassword ? 'text' : 'password'}
+637:                   placeholder="Password"
+638:                   value={authPassword}
+639:                   onChange={e => setAuthPassword(e.target.value)}
+640:                   className="w-full bg-zinc-50 border border-zinc-200 focus:border-teal-300 focus:ring-2 focus:ring-teal-500/10 outline-none rounded-xl py-2.5 pl-10 pr-10 text-sm text-zinc-900 placeholder-zinc-400 transition-all"
+641:                 />
+642:                 <button
+643:                   type="button"
+644:                   onClick={() => setShowPassword(!showPassword)}
+645:                   className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
+646:                 >
+647:                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+648:                 </button>
+649:               </div>
+650: 
+651:               {authError && (
+652:                 <p className="text-[10px] text-red-500 font-semibold">{authError}</p>
+653:               )}
+654: 
+655:               <button
+656:                 type="submit"
+657:                 className="w-full bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white font-semibold text-sm py-3 rounded-xl transition-all shadow-sm flex items-center justify-center space-x-2"
+658:               >
+659:                 <LogIn className="w-4 h-4" />
+660:                 <span>{authMode === 'login' ? 'Log In' : 'Create Account'}</span>
+661:               </button>
+662:             </form>
+663: 
+664:             {/* Switch mode */}
+665:             <div className="px-6 pb-5 text-center">
+666:               <p className="text-[11px] text-zinc-500">
+667:                 {authMode === 'login' ? "Don't have an account? " : 'Already have an account? '}
+668:                 <button
+669:                   onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthError(''); }}
+670:                   className="text-teal-600 font-semibold hover:text-teal-700 transition-colors"
+671:                 >
+672:                   {authMode === 'login' ? 'Sign up' : 'Log in'}
+673:                 </button>
+674:               </p>
+675:             </div>
+676:           </div>
+677:         </div>
+678:       )}
+679:     </div>
+680:   );
+681: }
+682: 
+The above content shows the entire, complete file contents of the requested file.
