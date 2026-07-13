@@ -1,26 +1,6 @@
 import { supabase } from './supabase';
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-
-async function fetchWithAuth(url: string, options: RequestInit = {}): Promise<Response> {
-  let token: string | null = null;
-  try {
-    const { data } = await supabase.auth.getSession();
-    token = data.session?.access_token || null;
-  } catch (err) {
-    console.error('Error getting supabase session:', err);
-  }
-
-  const headers = new Headers(options.headers || {});
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
-
-  return fetch(url, {
-    ...options,
-    headers,
-  });
-}
+export const API_BASE = ''; // Kept as relative base to support relative API routes (/api/export)
 
 export interface CrawlSettings {
   device: 'desktop' | 'tablet' | 'mobile';
@@ -92,26 +72,173 @@ export interface CrawlPage {
   errorMessage?: string;
 }
 
-export async function fetchProjects(): Promise<Project[]> {
-  const res = await fetchWithAuth(`${API_BASE}/api/projects`);
-  if (!res.ok) throw new Error('Failed to fetch projects');
-  return res.json();
-}
-
-export async function deleteProject(id: string): Promise<void> {
-  const res = await fetchWithAuth(`${API_BASE}/api/projects/${id}`, {
-    method: 'DELETE',
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Unknown error occurred' }));
-    throw new Error(err.error || 'Failed to delete project');
+function getWebsiteName(urlStr: string): string {
+  try {
+    const parsed = new URL(urlStr);
+    const hostname = parsed.hostname.replace(/^www\./i, '');
+    const parts = hostname.split('.');
+    
+    let name = '';
+    if (parts.length >= 2) {
+      const tld2 = parts[parts.length - 2].toLowerCase();
+      if (['co', 'com', 'org', 'net', 'gov', 'edu'].includes(tld2) && parts.length >= 3) {
+        name = parts[parts.length - 3];
+      } else {
+        name = parts[parts.length - 2];
+      }
+    } else {
+      name = hostname || 'Website';
+    }
+    
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  } catch (_) {
+    return 'Website';
   }
 }
 
+function mapProject(data: any): Project {
+  return {
+    id: data.id,
+    url: data.url,
+    name: data.name,
+    slug: data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+    createdAt: data.created_at,
+    settings: data.settings as CrawlSettings,
+  };
+}
+
+function mapJob(data: any): CrawlJob {
+  return {
+    id: data.id,
+    projectId: data.project_id,
+    status: data.status,
+    device: data.device,
+    progress: data.progress,
+    authPrompt: data.auth_prompt,
+    createdAt: data.created_at,
+    startedAt: data.started_at,
+    completedAt: data.completed_at,
+    extractedTheme: data.extracted_theme,
+  };
+}
+
+function mapPage(data: any): CrawlPage {
+  return {
+    id: data.id,
+    crawlJobId: data.crawl_job_id,
+    url: data.url,
+    title: data.title,
+    screenshotUrl: data.screenshot_url,
+    thumbnailUrl: data.thumbnail_url,
+    depth: data.depth,
+    parentUrl: data.parent_url,
+    discoveredLinks: data.discovered_links,
+    visualHash: data.visual_hash,
+    interactionLabel: data.interaction_label,
+    createdAt: data.created_at,
+    status: data.status,
+    errorMessage: data.error_message,
+  };
+}
+
+export async function fetchProjects(): Promise<Project[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  let query = supabase.from('projects').select('*');
+  if (user) {
+    query = query.eq('user_id', user.id);
+  }
+  const { data, error } = await query.order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  
+  const projectsWithJobs = await Promise.all(
+    (data || []).map(async (p) => {
+      const mappedProj = mapProject(p);
+      const { data: jobsData, error: jobsErr } = await supabase
+        .from('crawl_jobs')
+        .select('*')
+        .eq('project_id', p.id);
+      if (jobsErr) throw new Error(jobsErr.message);
+      
+      const jobs = (jobsData || []).map(mapJob);
+      const lastJob = jobs.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] || null;
+      if (lastJob) {
+        const pagesList = await fetchCrawlPages(lastJob.id);
+        if (lastJob.progress) {
+          lastJob.progress.completed = pagesList.length;
+          lastJob.progress.total = Math.max(lastJob.progress.total || 0, pagesList.length);
+        }
+      }
+      return {
+        ...mappedProj,
+        lastJob,
+      };
+    })
+  );
+  return projectsWithJobs;
+}
+
+async function resolveProjectUuid(idOrSlug: string): Promise<string> {
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idOrSlug);
+  if (isUuid) {
+    return idOrSlug;
+  }
+  
+  const { data: { user } } = await supabase.auth.getUser();
+  let query = supabase.from('projects').select('id, name');
+  if (user) {
+    query = query.eq('user_id', user.id);
+  }
+  const { data: projectsData, error: projErr } = await query;
+  if (projErr) throw new Error(projErr.message);
+
+  const matched = (projectsData || []).find(p => {
+    const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    return slug === idOrSlug.toLowerCase();
+  });
+
+  if (!matched) throw new Error(`Project not found for identifier: ${idOrSlug}`);
+  return matched.id;
+}
+
+export async function deleteProject(id: string): Promise<void> {
+  const resolvedId = await resolveProjectUuid(id);
+  const { error } = await supabase.from('projects').delete().eq('id', resolvedId);
+  if (error) throw new Error(error.message);
+}
+
 export async function fetchProject(id: string): Promise<{ project: Project; jobs: CrawlJob[]; lastJob: CrawlJob | null }> {
-  const res = await fetchWithAuth(`${API_BASE}/api/projects/${id}`);
-  if (!res.ok) throw new Error('Failed to fetch project details');
-  return res.json();
+  const resolvedId = await resolveProjectUuid(id);
+  const { data: projData, error: projErr } = await supabase
+    .from('projects')
+    .select('*')
+    .eq('id', resolvedId)
+    .single();
+  if (projErr || !projData) throw new Error('Failed to fetch project details');
+  
+  const project = mapProject(projData);
+
+  const { data: jobsData, error: jobsErr } = await supabase
+    .from('crawl_jobs')
+    .select('*')
+    .eq('project_id', resolvedId);
+  if (jobsErr) throw new Error(jobsErr.message);
+
+  const jobs = (jobsData || []).map(mapJob);
+  const sortedJobs = jobs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  
+  await Promise.all(sortedJobs.map(async (job) => {
+    const pagesList = await fetchCrawlPages(job.id);
+    if (job.progress) {
+      job.progress.completed = pagesList.length;
+      job.progress.total = Math.max(job.progress.total || 0, pagesList.length);
+    }
+  }));
+
+  return {
+    project,
+    jobs: sortedJobs,
+    lastJob: sortedJobs[0] || null,
+  };
 }
 
 export async function createProject(data: {
@@ -128,16 +255,70 @@ export async function createProject(data: {
     fullPageScreenshot: boolean;
   };
 }): Promise<{ project: Project; crawlJob: CrawlJob }> {
-  const res = await fetchWithAuth(`${API_BASE}/api/projects`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Unknown error occurred' }));
-    throw new Error(err.error || 'Failed to create project');
+  const { data: { user } } = await supabase.auth.getUser();
+  const websiteName = getWebsiteName(data.url);
+
+  let viewport = { width: 1440, height: 900 };
+  if (data.device === 'tablet') {
+    viewport = { width: 768, height: 1024 };
+  } else if (data.device === 'mobile') {
+    viewport = { width: 390, height: 844 };
   }
-  return res.json();
+
+  const settings: CrawlSettings = {
+    device: data.device || 'desktop',
+    viewport,
+    maxPages: Number(data.maxPages) || 5,
+    maxDepth: Number(data.maxDepth) || 3,
+    sameDomainOnly: data.sameDomainOnly !== false,
+    crawlOptions: {
+      links: data.crawlOptions?.links !== false,
+      screenshots: data.crawlOptions?.screenshots !== false,
+      flowGraph: data.crawlOptions?.flowGraph !== false,
+      brandTheme: data.crawlOptions?.brandTheme !== false,
+      fullPageScreenshot: data.crawlOptions?.fullPageScreenshot !== false,
+      crawlModals: false,
+    },
+  };
+
+  const insertData: any = {
+    url: data.url,
+    name: websiteName,
+    settings,
+  };
+  if (user) {
+    insertData.user_id = user.id;
+  }
+
+  const { data: projData, error: projErr } = await supabase
+    .from('projects')
+    .insert(insertData)
+    .select()
+    .single();
+
+  if (projErr) throw new Error(`Failed to create project: ${projErr.message}`);
+  
+  const project = mapProject(projData);
+
+  const { data: jobData, error: jobErr } = await supabase
+    .from('crawl_jobs')
+    .insert({
+      project_id: project.id,
+      status: 'idle',
+      device: settings.device,
+      progress: { total: 0, completed: 0, currentUrl: '' },
+    })
+    .select()
+    .single();
+
+  if (jobErr) throw new Error(`Failed to create crawl job: ${jobErr.message}`);
+
+  const crawlJob = mapJob(jobData);
+
+  return {
+    project,
+    crawlJob,
+  };
 }
 
 export async function startNewCrawl(
@@ -156,53 +337,92 @@ export async function startNewCrawl(
     };
   }
 ): Promise<CrawlJob> {
-  const res = await fetchWithAuth(`${API_BASE}/api/projects/${projectId}/crawl`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: settings ? JSON.stringify(settings) : undefined,
-  });
-  if (!res.ok) throw new Error('Failed to start new crawl');
-  return res.json();
+  const resolvedId = await resolveProjectUuid(projectId);
+  let resolvedDevice = settings?.device;
+  if (!resolvedDevice) {
+    const { data: projData } = await supabase
+      .from('projects')
+      .select('*')
+      .eq('id', resolvedId)
+      .single();
+    if (projData) {
+      resolvedDevice = (projData.settings as CrawlSettings).device;
+    }
+  }
+  
+  const { data: jobData, error: jobErr } = await supabase
+    .from('crawl_jobs')
+    .insert({
+      project_id: resolvedId,
+      status: 'idle',
+      device: resolvedDevice || 'desktop',
+      progress: { total: 0, completed: 0, currentUrl: '' },
+    })
+    .select()
+    .single();
+
+  if (jobErr) throw new Error(`Failed to start crawl: ${jobErr.message}`);
+
+  return mapJob(jobData);
 }
 
 export async function stopCrawlJob(crawlJobId: string): Promise<CrawlJob> {
-  const res = await fetchWithAuth(`${API_BASE}/api/crawl-jobs/${crawlJobId}/stop`, {
-    method: 'POST',
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Unknown error occurred' }));
-    throw new Error(err.error || 'Failed to stop crawl job');
-  }
-  return res.json();
+  const { data: jobData, error: jobErr } = await supabase
+    .from('crawl_jobs')
+    .update({ status: 'stopped' })
+    .eq('id', crawlJobId)
+    .select()
+    .single();
+
+  if (jobErr) throw new Error(`Failed to stop crawl job: ${jobErr.message}`);
+
+  return mapJob(jobData);
 }
 
 export async function submitAuthCredentials(crawlJobId: string, username: string, password: string): Promise<CrawlJob> {
-  const res = await fetchWithAuth(`${API_BASE}/api/crawl-jobs/${crawlJobId}/submit-auth`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Unknown error' }));
-    throw new Error(err.error || 'Failed to submit credentials');
-  }
-  return res.json();
+  const { data: jobData, error: jobErr } = await supabase
+    .from('crawl_jobs')
+    .update({
+      auth_credentials: { username, password },
+      status: 'pending'
+    })
+    .eq('id', crawlJobId)
+    .select()
+    .single();
+
+  if (jobErr) throw new Error(`Failed to submit credentials: ${jobErr.message}`);
+
+  return mapJob(jobData);
 }
 
 export async function fetchCrawlPages(crawlJobId: string): Promise<CrawlPage[]> {
-  const res = await fetchWithAuth(`${API_BASE}/api/crawl-jobs/${crawlJobId}/pages`);
-  if (!res.ok) throw new Error('Failed to fetch crawl pages');
-  return res.json();
+  const { data, error } = await supabase
+    .from('crawl_pages')
+    .select('*')
+    .eq('crawl_job_id', crawlJobId);
+
+  if (error) throw new Error(`Failed to fetch crawl pages: ${error.message}`);
+  return (data || []).map(mapPage);
 }
 
 export async function fetchCrawlJob(crawlJobId: string): Promise<CrawlJob> {
-  const res = await fetchWithAuth(`${API_BASE}/api/crawl-jobs/${crawlJobId}`);
-  if (!res.ok) throw new Error('Failed to fetch crawl job status');
-  return res.json();
+  const { data, error } = await supabase
+    .from('crawl_jobs')
+    .select('*')
+    .eq('id', crawlJobId)
+    .single();
+
+  if (error || !data) throw new Error(`Failed to fetch crawl job status: ${error?.message || 'Not found'}`);
+  return mapJob(data);
 }
 
 export async function fetchCrawlJobs(projectId: string): Promise<CrawlJob[]> {
-  const res = await fetchWithAuth(`${API_BASE}/api/projects/${projectId}/crawl-jobs`);
-  if (!res.ok) throw new Error('Failed to fetch project crawl jobs');
-  return res.json();
+  const resolvedId = await resolveProjectUuid(projectId);
+  const { data, error } = await supabase
+    .from('crawl_jobs')
+    .select('*')
+    .eq('project_id', resolvedId);
+
+  if (error) throw new Error(`Failed to fetch project crawl jobs: ${error.message}`);
+  return (data || []).map(mapJob);
 }
