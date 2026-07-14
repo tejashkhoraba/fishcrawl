@@ -6,7 +6,7 @@ function getWebsiteName(urlStr: string): string {
     const parsed = new URL(urlStr);
     const hostname = parsed.hostname.replace(/^www\./i, '');
     const parts = hostname.split('.');
-    
+
     let name = '';
     if (parts.length >= 2) {
       const tld2 = parts[parts.length - 2].toLowerCase();
@@ -18,7 +18,7 @@ function getWebsiteName(urlStr: string): string {
     } else {
       name = hostname || 'Website';
     }
-    
+
     return name.charAt(0).toUpperCase() + name.slice(1);
   } catch (_) {
     return 'Website';
@@ -29,14 +29,14 @@ export class SupabaseDatabaseService implements IDatabaseService {
   public supabase: SupabaseClient;
 
   constructor() {
-    const supabaseUrl = process.env.SUPABASE_URL || '';
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+    const supabaseServiceKey = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY || '';
     this.supabase = createClient(supabaseUrl, supabaseServiceKey);
   }
 
   async getProject(idOrSlug: string): Promise<Project | null> {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idOrSlug);
-    
+
     if (isUuid) {
       const { data, error } = await this.supabase
         .from('projects')

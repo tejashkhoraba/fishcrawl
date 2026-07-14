@@ -8,8 +8,8 @@ export class SupabaseStorageService implements IStorageService {
   private bucketChecked = false;
 
   constructor() {
-    const supabaseUrl = process.env.SUPABASE_URL || '';
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+    const supabaseServiceKey = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY || '';
     this.supabase = createClient(supabaseUrl, supabaseServiceKey);
   }
 
@@ -44,7 +44,7 @@ export class SupabaseStorageService implements IStorageService {
   async saveScreenshot(crawlJobId: string, filename: string, buffer: Buffer): Promise<{ screenshotUrl: string; thumbnailUrl: string }> {
     await this.ensureBucketExists();
     const filePath = `${crawlJobId}/${filename}`;
-    
+
     // Upload screenshot to Supabase storage bucket
     const { error } = await this.supabase.storage
       .from(this.bucketName)
