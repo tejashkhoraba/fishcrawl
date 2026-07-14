@@ -1,5 +1,5 @@
-import { IQueueService } from './types.js';
-import { CrawlerService } from './crawlerService.js';
+import { IQueueService } from './types';
+import { CrawlerService } from './crawlerService';
 
 export class LocalQueueService implements IQueueService {
   private crawlerService: CrawlerService;
@@ -11,6 +11,10 @@ export class LocalQueueService implements IQueueService {
   }
 
   async addCrawlJob(crawlJobId: string): Promise<void> {
+    if (this.queue.includes(crawlJobId)) {
+      console.log(`[QUEUE] Job ${crawlJobId} is already in the queue, skipping duplicate enqueue.`);
+      return;
+    }
     this.queue.push(crawlJobId);
     // Trigger async processing immediately without waiting for it to finish
     this.processQueue().catch((err) => {

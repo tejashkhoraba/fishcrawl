@@ -1,5 +1,5 @@
 import { chromium, Browser, Page as PlaywrightPage } from 'playwright';
-import { IDatabaseService, IStorageService, CrawlSettings, CrawlPage, CrawlJob } from './types.js';
+import { IDatabaseService, IStorageService, CrawlSettings, CrawlPage, CrawlJob } from './types';
 import * as crypto from 'crypto';
 
 interface CrawlQueueItem {

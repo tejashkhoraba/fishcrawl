@@ -1,5 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { IDatabaseService, Project, CrawlSettings, CrawlJob, CrawlPage } from './types.js';
+import { IDatabaseService, Project, CrawlSettings, CrawlJob, CrawlPage } from './types';
 
 function getWebsiteName(urlStr: string): string {
   try {

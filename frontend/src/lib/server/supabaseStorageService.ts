@@ -1,6 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { IStorageService } from './types.js';
-import archiver from 'archiver';
+import { IStorageService } from './types';
+import * as archiverNamespace from 'archiver';
 
 export class SupabaseStorageService implements IStorageService {
   private supabase: SupabaseClient;
@@ -77,12 +77,13 @@ export class SupabaseStorageService implements IStorageService {
     if (error || !files) throw new Error('Failed to list screenshots from storage');
 
     return new Promise(async (resolve, reject) => {
+      const archiver = ((archiverNamespace as any).default || archiverNamespace) as any;
       const archive = archiver('zip', { zlib: { level: 9 } });
       const buffers: Buffer[] = [];
 
-      archive.on('data', (data) => buffers.push(data));
+      archive.on('data', (data: any) => buffers.push(data));
       archive.on('end', () => resolve(Buffer.concat(buffers)));
-      archive.on('error', (err) => reject(err));
+      archive.on('error', (err: any) => reject(err));
 
       for (const file of files) {
         if (file.name === '.emptyFolderPlaceholder') continue;

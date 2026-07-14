@@ -315,6 +315,17 @@ export async function createProject(data: {
 
   const crawlJob = mapJob(jobData);
 
+  // Trigger the background Next.js API crawl runner
+  try {
+    await fetch('/api/crawl', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ crawlJobId: crawlJob.id }),
+    });
+  } catch (err) {
+    console.error('[API] Failed to trigger crawl:', err);
+  }
+
   return {
     project,
     crawlJob,
@@ -363,7 +374,20 @@ export async function startNewCrawl(
 
   if (jobErr) throw new Error(`Failed to start crawl: ${jobErr.message}`);
 
-  return mapJob(jobData);
+  const crawlJob = mapJob(jobData);
+
+  // Trigger the background Next.js API crawl runner
+  try {
+    await fetch('/api/crawl', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ crawlJobId: crawlJob.id }),
+    });
+  } catch (err) {
+    console.error('[API] Failed to trigger crawl:', err);
+  }
+
+  return crawlJob;
 }
 
 export async function stopCrawlJob(crawlJobId: string): Promise<CrawlJob> {
@@ -392,7 +416,20 @@ export async function submitAuthCredentials(crawlJobId: string, username: string
 
   if (jobErr) throw new Error(`Failed to submit credentials: ${jobErr.message}`);
 
-  return mapJob(jobData);
+  const crawlJob = mapJob(jobData);
+
+  // Trigger the background Next.js API crawl runner to resume
+  try {
+    await fetch('/api/crawl', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ crawlJobId: crawlJob.id }),
+    });
+  } catch (err) {
+    console.error('[API] Failed to trigger crawl after auth:', err);
+  }
+
+  return crawlJob;
 }
 
 export async function fetchCrawlPages(crawlJobId: string): Promise<CrawlPage[]> {
