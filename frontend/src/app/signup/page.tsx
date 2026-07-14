@@ -43,12 +43,19 @@ export default function SignUpPage() {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
       });
       if (error) throw error;
-      triggerToast('Verification email sent! Check your inbox.');
+      
+      if (data?.session) {
+        triggerToast('Account created successfully!');
+        setTimeout(() => router.push('/'), 1500);
+      } else {
+        triggerToast('Account created successfully! You can now sign in.');
+        setTimeout(() => router.push('/signin'), 1500);
+      }
       setEmail('');
       setPassword('');
       setConfirmPassword('');
