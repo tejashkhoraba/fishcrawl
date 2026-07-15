@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 
-export const API_BASE = ''; // Kept as relative base to support relative API routes (/api/export)
+export const API_BASE = process.env.NEXT_PUBLIC_CRAWLER_API_URL || ''; // Configurable base URL to support cross-origin API routing
 
 export interface CrawlSettings {
   device: 'desktop' | 'tablet' | 'mobile';
@@ -77,7 +77,7 @@ function getWebsiteName(urlStr: string): string {
     const parsed = new URL(urlStr);
     const hostname = parsed.hostname.replace(/^www\./i, '');
     const parts = hostname.split('.');
-    
+
     let name = '';
     if (parts.length >= 2) {
       const tld2 = parts[parts.length - 2].toLowerCase();
@@ -89,7 +89,7 @@ function getWebsiteName(urlStr: string): string {
     } else {
       name = hostname || 'Website';
     }
-    
+
     return name.charAt(0).toUpperCase() + name.slice(1);
   } catch (_) {
     return 'Website';
@@ -149,7 +149,7 @@ export async function fetchProjects(): Promise<Project[]> {
   }
   const { data, error } = await query.order('created_at', { ascending: false });
   if (error) throw new Error(error.message);
-  
+
   const projectsWithJobs = await Promise.all(
     (data || []).map(async (p) => {
       const mappedProj = mapProject(p);
@@ -158,7 +158,7 @@ export async function fetchProjects(): Promise<Project[]> {
         .select('*')
         .eq('project_id', p.id);
       if (jobsErr) throw new Error(jobsErr.message);
-      
+
       const jobs = (jobsData || []).map(mapJob);
       const lastJob = jobs.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] || null;
       if (lastJob) {
@@ -182,7 +182,7 @@ async function resolveProjectUuid(idOrSlug: string): Promise<string> {
   if (isUuid) {
     return idOrSlug;
   }
-  
+
   const { data: { user } } = await supabase.auth.getUser();
   let query = supabase.from('projects').select('id, name');
   if (user) {
@@ -214,7 +214,7 @@ export async function fetchProject(id: string): Promise<{ project: Project; jobs
     .eq('id', resolvedId)
     .single();
   if (projErr || !projData) throw new Error('Failed to fetch project details');
-  
+
   const project = mapProject(projData);
 
   const { data: jobsData, error: jobsErr } = await supabase
@@ -225,7 +225,7 @@ export async function fetchProject(id: string): Promise<{ project: Project; jobs
 
   const jobs = (jobsData || []).map(mapJob);
   const sortedJobs = jobs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  
+
   await Promise.all(sortedJobs.map(async (job) => {
     const pagesList = await fetchCrawlPages(job.id);
     if (job.progress) {
@@ -297,7 +297,7 @@ export async function createProject(data: {
     .single();
 
   if (projErr) throw new Error(`Failed to create project: ${projErr.message}`);
-  
+
   const project = mapProject(projData);
 
   const { data: jobData, error: jobErr } = await supabase
@@ -317,7 +317,7 @@ export async function createProject(data: {
 
   // Trigger the background Next.js API crawl runner
   try {
-    await fetch('/api/crawl', {
+    await fetch(`${API_BASE}/api/crawl`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ crawlJobId: crawlJob.id }),
@@ -333,7 +333,7 @@ export async function createProject(data: {
 }
 
 export async function startNewCrawl(
-  projectId: string, 
+  projectId: string,
   settings?: {
     device: 'desktop' | 'tablet' | 'mobile';
     maxPages: number;
@@ -360,7 +360,7 @@ export async function startNewCrawl(
       resolvedDevice = (projData.settings as CrawlSettings).device;
     }
   }
-  
+
   const { data: jobData, error: jobErr } = await supabase
     .from('crawl_jobs')
     .insert({
@@ -378,7 +378,7 @@ export async function startNewCrawl(
 
   // Trigger the background Next.js API crawl runner
   try {
-    await fetch('/api/crawl', {
+    await fetch(`${API_BASE}/api/crawl`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ crawlJobId: crawlJob.id }),
@@ -420,7 +420,7 @@ export async function submitAuthCredentials(crawlJobId: string, username: string
 
   // Trigger the background Next.js API crawl runner to resume
   try {
-    await fetch('/api/crawl', {
+    await fetch(`${API_BASE}/api/crawl`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ crawlJobId: crawlJob.id }),

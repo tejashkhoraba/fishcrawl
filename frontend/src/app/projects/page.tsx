@@ -28,7 +28,7 @@ export default function AllProjectsPage() {
   const [user, setUser] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  
+
   // Per-card menu visibility state
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -204,7 +204,7 @@ export default function AllProjectsPage() {
 
       {/* Main Content */}
       <main className="flex-grow max-w-[1000px] mx-auto w-full px-6 py-10 flex flex-col space-y-8">
-        
+
         {/* Navigation & Search Bar */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <Link
@@ -242,7 +242,7 @@ export default function AllProjectsPage() {
               return (
                 <div
                   key={proj.id}
-                  onClick={() => router.push(`/project/${proj.slug || proj.id}`)}
+                  onClick={() => router.push(`/projects/${proj.slug || proj.id}`)}
                   className="group border border-zinc-200 shadow-sm rounded-xl p-4 bg-white hover:border-zinc-450 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between h-36 relative"
                 >
                   <div>
@@ -250,7 +250,7 @@ export default function AllProjectsPage() {
                       <span className="font-semibold text-xs text-zinc-800 group-hover:text-zinc-950 line-clamp-1">
                         {proj.name}
                       </span>
-                      
+
                       {/* Three-dots menu dropdown */}
                       <div className="relative" onClick={(e) => { e.stopPropagation(); e.preventDefault(); }}>
                         <button
@@ -264,7 +264,7 @@ export default function AllProjectsPage() {
                           <div className="absolute right-0 mt-1 w-36 bg-white border border-zinc-150 rounded-xl shadow-lg z-10 py-1 text-left">
                             <button
                               onClick={() => {
-                                router.push(`/project/${proj.slug || proj.id}`);
+                                router.push(`/projects/${proj.slug || proj.id}`);
                                 setActiveMenuId(null);
                               }}
                               className="w-full text-left px-3 py-2 text-[10px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 transition-colors flex items-center space-x-1.5"

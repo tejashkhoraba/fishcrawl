@@ -6,16 +6,16 @@ import { useRouter } from 'next/navigation';
 import { fetchProjects, createProject, Project, deleteProject } from '../lib/api';
 import { useToast } from './providers';
 import { supabase } from '../lib/supabase';
-import { 
-  Globe, 
-  Settings2, 
-  Laptop, 
-  Tablet, 
-  Smartphone, 
-  Network, 
-  Files, 
-  Layers, 
-  ShieldAlert, 
+import {
+  Globe,
+  Settings2,
+  Laptop,
+  Tablet,
+  Smartphone,
+  Network,
+  Files,
+  Layers,
+  ShieldAlert,
   ArrowRight,
   Loader2,
   Clock,
@@ -30,7 +30,7 @@ export default function LandingPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  
+
   // Auth state
   const [user, setUser] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -63,7 +63,7 @@ export default function LandingPage() {
     show: false,
     title: '',
     message: '',
-    onConfirm: () => {},
+    onConfirm: () => { },
   });
 
   // Track active session
@@ -119,7 +119,7 @@ export default function LandingPage() {
     mutationFn: createProject,
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
-      router.push(`/project/${data.project.slug || data.project.id}`);
+      router.push(`/projects/${data.project.slug || data.project.id}`);
     },
     onError: (err: Error) => {
       setErrorMsg(err.message || 'Failed to initialize crawl');
@@ -191,18 +191,18 @@ export default function LandingPage() {
 
     if (projects) {
       const normalize = (u: string) => u.replace(/\/$/, '').toLowerCase();
-      const existingProject = projects.find(p => 
-        normalize(p.url) === normalize(targetUrl) && 
+      const existingProject = projects.find(p =>
+        normalize(p.url) === normalize(targetUrl) &&
         p.settings?.device === device
       );
-      
+
       if (existingProject) {
         setConfirmModal({
           show: true,
           title: 'Duplicate URL Detected',
           message: 'This URL has already been crawled. Do you want to view the existing project dashboard instead of starting a new crawl?',
           onConfirm: () => {
-            router.push(`/project/${existingProject.slug || existingProject.id}`);
+            router.push(`/projects/${existingProject.slug || existingProject.id}`);
           }
         });
         return;
@@ -240,7 +240,7 @@ export default function LandingPage() {
           </div>
           <span className="font-bold text-base tracking-tight text-zinc-900">Fishcrawl V1</span>
         </div>
-        
+
         {/* Auth Topbar Widget */}
         {user ? (
           <div className="relative" onClick={(e) => e.stopPropagation()}>
@@ -328,7 +328,7 @@ export default function LandingPage() {
                   )}
                 </button>
               </div>
-              
+
               {errorMsg && (
                 <div className="text-[10px] text-red-600 flex items-center justify-center space-x-1 font-semibold">
                   <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
@@ -337,7 +337,7 @@ export default function LandingPage() {
               )}
             </form>
           </div>
-          
+
         </div>
 
         {/* Configuration Modal (Shadcn/HeroUI style) */}
@@ -354,13 +354,13 @@ export default function LandingPage() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              
+
               <div className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
                 {/* Device & Viewport */}
                 <div className="space-y-3">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500">Device Preference</label>
                   <div className="relative flex rounded-xl border border-zinc-200 p-1 bg-zinc-50 overflow-hidden">
-                    <div 
+                    <div
                       className="absolute top-1 bottom-1 bg-white shadow-sm border border-zinc-200 rounded-lg transition-all duration-300 ease-out"
                       style={{
                         left: device === 'desktop' ? '4px' : device === 'tablet' ? 'calc(33.333% + 2px)' : 'calc(66.666% + 1px)',
@@ -372,9 +372,8 @@ export default function LandingPage() {
                         key={d}
                         type="button"
                         onClick={() => setDevice(d as any)}
-                        className={`flex-grow z-10 py-2 text-xs font-semibold rounded-lg flex items-center justify-center space-x-1.5 capitalize transition-colors duration-200 ${
-                          device === d ? 'text-zinc-950 font-bold' : 'text-zinc-500 hover:text-zinc-700'
-                        }`}
+                        className={`flex-grow z-10 py-2 text-xs font-semibold rounded-lg flex items-center justify-center space-x-1.5 capitalize transition-colors duration-200 ${device === d ? 'text-zinc-950 font-bold' : 'text-zinc-500 hover:text-zinc-700'
+                          }`}
                       >
                         {getDeviceIcon(d)}
                         <span>{d}</span>
@@ -425,28 +424,28 @@ export default function LandingPage() {
                   <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500">What to Extract</label>
                   <div className="grid grid-cols-2 gap-3">
                     <label className="flex items-start space-x-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-                      <input type="checkbox" checked={crawlOptions.links} onChange={e => setCrawlOptions({...crawlOptions, links: e.target.checked})} className="mt-0.5 rounded border-gray-300 text-gray-900 focus:ring-gray-900" />
+                      <input type="checkbox" checked={crawlOptions.links} onChange={e => setCrawlOptions({ ...crawlOptions, links: e.target.checked })} className="mt-0.5 rounded border-gray-300 text-gray-900 focus:ring-gray-900" />
                       <div>
                         <div className="text-sm font-medium text-gray-900">Links</div>
                         <div className="text-[10px] text-gray-500">Extract URLs</div>
                       </div>
                     </label>
                     <label className="flex items-start space-x-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-                      <input type="checkbox" checked={crawlOptions.screenshots} onChange={e => setCrawlOptions({...crawlOptions, screenshots: e.target.checked})} className="mt-0.5 rounded border-gray-300 text-gray-900 focus:ring-gray-900" />
+                      <input type="checkbox" checked={crawlOptions.screenshots} onChange={e => setCrawlOptions({ ...crawlOptions, screenshots: e.target.checked })} className="mt-0.5 rounded border-gray-300 text-gray-900 focus:ring-gray-900" />
                       <div>
                         <div className="text-sm font-medium text-gray-900">Screenshots</div>
                         <div className="text-[10px] text-gray-500">Capture visual layout</div>
                       </div>
                     </label>
                     <label className="flex items-start space-x-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-                      <input type="checkbox" checked={crawlOptions.flowGraph} onChange={e => setCrawlOptions({...crawlOptions, flowGraph: e.target.checked})} className="mt-0.5 rounded border-gray-300 text-gray-900 focus:ring-gray-900" />
+                      <input type="checkbox" checked={crawlOptions.flowGraph} onChange={e => setCrawlOptions({ ...crawlOptions, flowGraph: e.target.checked })} className="mt-0.5 rounded border-gray-300 text-gray-900 focus:ring-gray-900" />
                       <div>
                         <div className="text-sm font-medium text-gray-900">Flow Graph</div>
                         <div className="text-[10px] text-gray-500">Build visual map</div>
                       </div>
                     </label>
                     <label className="flex items-start space-x-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-                      <input type="checkbox" checked={crawlOptions.brandTheme} onChange={e => setCrawlOptions({...crawlOptions, brandTheme: e.target.checked})} className="mt-0.5 rounded border-gray-300 text-gray-900 focus:ring-gray-900" />
+                      <input type="checkbox" checked={crawlOptions.brandTheme} onChange={e => setCrawlOptions({ ...crawlOptions, brandTheme: e.target.checked })} className="mt-0.5 rounded border-gray-300 text-gray-900 focus:ring-gray-900" />
                       <div>
                         <div className="text-sm font-medium text-gray-900">Brand Theme</div>
                         <div className="text-[10px] text-gray-500">Extract CSS styles</div>
@@ -473,7 +472,7 @@ export default function LandingPage() {
                       <div className="text-sm font-medium text-gray-900">Full Page Screenshots</div>
                       <div className="text-[10px] text-gray-500">Capture entire page length (slower) vs viewport size (fast)</div>
                     </div>
-                    <div 
+                    <div
                       onClick={() => setCrawlOptions(opts => ({ ...opts, fullPageScreenshot: !opts.fullPageScreenshot }))}
                       className={`w-9 h-5 rounded-full p-0.5 transition-colors ${crawlOptions.fullPageScreenshot ? 'bg-zinc-950' : 'bg-gray-300'}`}
                     >
@@ -486,7 +485,7 @@ export default function LandingPage() {
                       <div className="text-sm font-medium text-gray-900">Crawl Modals</div>
                       <div className="text-[10px] text-gray-500">Interact with and capture popup dialog modals during crawling</div>
                     </div>
-                    <div 
+                    <div
                       onClick={() => setCrawlOptions(opts => ({ ...opts, crawlModals: !opts.crawlModals }))}
                       className={`w-9 h-5 rounded-full p-0.5 transition-colors ${crawlOptions.crawlModals ? 'bg-zinc-950' : 'bg-gray-300'}`}
                     >
@@ -541,11 +540,11 @@ export default function LandingPage() {
                     minute: '2-digit',
                   });
                   const isRunning = proj.lastJob?.status === 'running' || proj.lastJob?.status === 'pending';
-                  
+
                   return (
                     <div
                       key={proj.id}
-                      onClick={() => router.push(`/project/${proj.slug || proj.id}`)}
+                      onClick={() => router.push(`/projects/${proj.slug || proj.id}`)}
                       className="group border border-zinc-200 shadow-sm rounded-xl p-4 bg-white hover:border-zinc-450 hover:shadow-md transition-all duration-200 cursor-pointer flex flex-col justify-between h-36 relative"
                     >
                       <div>
@@ -553,7 +552,7 @@ export default function LandingPage() {
                           <span className="font-semibold text-xs text-zinc-800 group-hover:text-zinc-950 line-clamp-1">
                             {proj.name}
                           </span>
-                          
+
                           {/* More dropdown action menu */}
                           <div className="relative" onClick={(e) => { e.stopPropagation(); e.preventDefault(); }}>
                             <button
@@ -570,7 +569,7 @@ export default function LandingPage() {
                               <div className="absolute right-0 mt-1 w-36 bg-white border border-zinc-150 rounded-xl shadow-lg z-10 py-1 text-left">
                                 <button
                                   onClick={() => {
-                                    router.push(`/project/${proj.slug || proj.id}`);
+                                    router.push(`/projects/${proj.slug || proj.id}`);
                                     setActiveMenuId(null);
                                   }}
                                   className="w-full text-left px-3 py-2 text-[10px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 transition-colors flex items-center space-x-1.5"
@@ -630,7 +629,7 @@ export default function LandingPage() {
                   );
                 })}
               </div>
-              
+
               {/* See all projects button */}
               {projects.length > 6 && (
                 <div className="flex justify-center mt-8">
@@ -717,7 +716,7 @@ export default function LandingPage() {
           </div>
         </div>
       )}
- 
+
       {/* Footer */}
       <footer className="border-t border-zinc-200 py-6 px-6 md:px-12 text-center text-[10px] text-zinc-400 font-semibold bg-white">
         © 2026 Fishcrawl V1. Built for Designers, Product Managers, and Developers.

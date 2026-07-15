@@ -26,12 +26,18 @@ function getWebsiteName(urlStr: string): string {
 }
 
 export class SupabaseDatabaseService implements IDatabaseService {
-  public supabase: SupabaseClient;
+  private _supabase: SupabaseClient | null = null;
 
-  constructor() {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-    const supabaseServiceKey = process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY || '';
-    this.supabase = createClient(supabaseUrl, supabaseServiceKey);
+  get supabase(): SupabaseClient {
+    if (!this._supabase) {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+      const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY || '';
+      if (!supabaseUrl || !supabaseServiceKey) {
+        throw new Error('Supabase URL and Service Role Key are required but were not found in the environment variables.');
+      }
+      this._supabase = createClient(supabaseUrl, supabaseServiceKey);
+    }
+    return this._supabase;
   }
 
   async getProject(idOrSlug: string): Promise<Project | null> {

@@ -778,8 +778,7 @@ export default function ProjectDashboard() {
   // --- LIVE PROGRESS VIEW (includes paused_for_auth) ---
   // Show full page progress ONLY if a job is running/pending/paused and there is NO previous completed job to display
   const showFullPageProgress = lastJob && 
-    (lastJob.status === 'running' || lastJob.status === 'pending' || lastJob.status === 'paused_for_auth') && 
-    !latestCompletedJob;
+    (lastJob.status === 'running' || lastJob.status === 'pending' || lastJob.status === 'paused_for_auth');
 
   if (showFullPageProgress) {
     const isPending = lastJob.status === 'pending';
