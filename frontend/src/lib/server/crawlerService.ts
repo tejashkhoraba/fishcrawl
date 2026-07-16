@@ -299,12 +299,18 @@ export class CrawlerService {
         });
 
         try {
-          // Go to initial URL state - use 'load' to avoid socket hang delays
+          // Go to initial URL state - use 'load' to avoid socket hang delays. Set to 60s for heavy sites (e.g. Spline).
           await pageInstance.goto(currentItem.url, {
             waitUntil: 'load',
-            timeout: 15000,
+            timeout: 60000,
+          }).catch(err => {
+            if (err.message.includes('timeout') || err.message.includes('Timeout')) {
+              console.log(`[CRAWLER] Page load timeout exceeded (60s) for ${currentItem.url}. Attempting to capture screenshots and links anyway.`);
+            } else {
+              throw err;
+            }
           });
-          await pageInstance.waitForTimeout(600);
+          await pageInstance.waitForTimeout(1000);
 
           // --- AUTHENTICATION INTERCEPTION ---
           const passwordInput = pageInstance.locator('input[type="password"]').first();
