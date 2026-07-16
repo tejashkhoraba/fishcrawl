@@ -778,10 +778,10 @@ export default function ProjectDashboard() {
   // --- LIVE PROGRESS VIEW (includes paused_for_auth) ---
   // Show full page progress ONLY if a job is running/pending/paused and there is NO previous completed job to display
   const showFullPageProgress = lastJob && 
-    (lastJob.status === 'running' || lastJob.status === 'pending' || lastJob.status === 'paused_for_auth');
+    (lastJob.status === 'idle' || lastJob.status === 'running' || lastJob.status === 'pending' || lastJob.status === 'paused_for_auth');
 
   if (showFullPageProgress) {
-    const isPending = lastJob.status === 'pending';
+    const isPending = lastJob.status === 'pending' || lastJob.status === 'idle';
     const isPausedForAuth = lastJob.status === 'paused_for_auth';
     const progress = lastJob.progress || { total: 0, completed: 0, currentUrl: '' };
     const percentage = progress.total > 0 ? Math.min(Math.round((progress.completed / progress.total) * 100), 100) : 0;
