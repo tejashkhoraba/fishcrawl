@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
 import { Mail, Lock, Loader2, ShieldAlert, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { LogoMark } from '@/components/Logo';
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function SignUpPage() {
     // If user is already logged in, redirect to home
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (user) {
-        router.push('/');
+        router.push('/dashboard');
       }
     });
   }, [router]);
@@ -51,7 +52,7 @@ export default function SignUpPage() {
       
       if (data?.session) {
         triggerToast('Account created successfully!');
-        setTimeout(() => router.push('/'), 1500);
+        setTimeout(() => router.push('/dashboard'), 1500);
       } else {
         triggerToast('Account created successfully! You can now sign in.');
         setTimeout(() => router.push('/signin'), 1500);
@@ -91,8 +92,8 @@ export default function SignUpPage() {
           
           {/* Logo / Title */}
           <div className="text-center space-y-2">
-            <div className="inline-flex w-10 h-10 rounded-xl bg-zinc-900 items-center justify-center shadow-md mb-2">
-              <span className="text-white font-bold text-sm tracking-tight">FC</span>
+            <div className="inline-flex mb-2">
+              <LogoMark size={40} />
             </div>
             <h1 className="text-xl font-bold text-zinc-900">Create your Account</h1>
             <p className="text-xs text-zinc-400 font-semibold">Join Fishcrawl V1 to start mapping user journeys</p>

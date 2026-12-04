@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
 import { Mail, Lock, Loader2, ShieldAlert, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { LogoMark } from '@/components/Logo';
 
 export default function SignInPage() {
   const router = useRouter();
@@ -19,7 +20,7 @@ export default function SignInPage() {
     // If user is already logged in, redirect to home
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (user) {
-        router.push('/');
+        router.push('/dashboard');
       }
     });
   }, [router]);
@@ -42,7 +43,7 @@ export default function SignInPage() {
       });
       if (error) throw error;
       triggerToast('Logged in successfully!');
-      router.push('/');
+      router.push('/dashboard');
     } catch (err: any) {
       setErrorMsg(err.message || 'Invalid email or password');
     } finally {
@@ -75,8 +76,8 @@ export default function SignInPage() {
           
           {/* Logo / Title */}
           <div className="text-center space-y-2">
-            <div className="inline-flex w-10 h-10 rounded-xl bg-zinc-900 items-center justify-center shadow-md mb-2">
-              <span className="text-white font-bold text-sm tracking-tight">FC</span>
+            <div className="inline-flex mb-2">
+              <LogoMark size={40} />
             </div>
             <h1 className="text-xl font-bold text-zinc-900">Sign In to Fishcrawl V1</h1>
             <p className="text-xs text-zinc-400 font-semibold">Enter your credentials to manage your web crawls</p>

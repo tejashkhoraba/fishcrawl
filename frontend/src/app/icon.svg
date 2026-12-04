@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <rect width="120" height="120" rx="28" fill="#0A0A0A"/>
+  <g transform="translate(9 8)">
+    <!-- tail -->
+    <path d="M14 32 L34 50 L14 68 Z" fill="#fff"/>
+    <!-- body + rounded head -->
+    <path d="M38 28 H60 A24 24 0 0 1 60 76 H38 Z" fill="#fff"/>
+    <!-- mouth -->
+    <path d="M88 40 L72 52 L88 64 Z" fill="#0A0A0A"/>
+    <!-- fin joint notch -->
+    <path d="M38 28 L50 40 L38 52 Z" fill="#0A0A0A"/>
+    <!-- checker scale -->
+    <path d="M42 54 H60 L42 72 Z" fill="#0A0A0A"/>
+    <!-- eye -->
+    <circle cx="67" cy="40" r="4.2" fill="#0A0A0A"/>
+  </g>
+</svg>
