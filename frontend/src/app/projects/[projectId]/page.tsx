@@ -90,7 +90,7 @@ export default function ProjectDashboard() {
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) {
-        router.push('/');
+        router.push('/dashboard');
       } else {
         setUser(user);
       }
@@ -98,7 +98,7 @@ export default function ProjectDashboard() {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session?.user) {
-        router.push('/');
+        router.push('/dashboard');
       } else {
         setUser(session.user);
       }
@@ -746,7 +746,7 @@ export default function ProjectDashboard() {
           The project may have been deleted, or the backend is currently offline.
         </p>
         <button
-          onClick={() => router.push('/')}
+          onClick={() => router.push('/dashboard')}
           className="flex items-center space-x-2 bg-accent hover:bg-blue-700 text-white text-sm px-4 py-2.5 rounded-lg font-medium transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -799,7 +799,7 @@ export default function ProjectDashboard() {
         <header className="border-b border-zinc-200 py-3.5 px-6 md:px-12 flex justify-between items-center bg-white shadow-sm shrink-0">
           <div className="flex items-center space-x-4">
             <button
-              onClick={() => router.push('/')}
+              onClick={() => router.push('/dashboard')}
               className="text-zinc-400 hover:text-zinc-900 transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -978,7 +978,7 @@ export default function ProjectDashboard() {
       <div className="flex flex-col min-h-screen bg-white">
         <header className="border-b border-gray-100 py-4 px-6 md:px-12 flex justify-between items-center bg-[#FAFAFA]">
           <div className="flex items-center space-x-4">
-            <button onClick={() => router.push('/')} className="text-gray-400 hover:text-gray-900 transition-colors">
+            <button onClick={() => router.push('/dashboard')} className="text-gray-400 hover:text-gray-900 transition-colors">
               <ArrowLeft className="w-5 h-5" />
             </button>
             <span className="font-semibold text-sm text-gray-900">{project.name}</span>
@@ -1011,7 +1011,7 @@ export default function ProjectDashboard() {
               )}
             </button>
             <button
-              onClick={() => router.push('/')}
+              onClick={() => router.push('/dashboard')}
               className="w-full bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 text-sm py-3 rounded-lg font-medium transition-colors"
             >
               Back to Home
@@ -1029,7 +1029,7 @@ export default function ProjectDashboard() {
       <header className="border-b border-zinc-200 py-3.5 px-6 md:px-8 flex justify-between items-center bg-white shrink-0 shadow-sm">
         <div className="flex items-center space-x-4">
           <button
-            onClick={() => router.push('/')}
+            onClick={() => router.push('/dashboard')}
             className="text-zinc-400 hover:text-zinc-900 transition-colors p-1"
           >
             <ArrowLeft className="w-5 h-5" />
