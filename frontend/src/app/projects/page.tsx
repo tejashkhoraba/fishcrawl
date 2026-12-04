@@ -156,7 +156,7 @@ export default function AllProjectsPage() {
       <header className="py-4 px-6 md:px-12 flex justify-between items-center bg-white border-b border-zinc-200 shadow-sm shrink-0">
         <div className="flex items-center space-x-3">
           <Link href="/dashboard" className="flex items-center space-x-2">
-            <LogoMark size={28} />
+            <LogoMark size={32} />
             <span className="font-bold text-base tracking-tight text-zinc-900">fishcrawl</span>
           </Link>
           <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-zinc-100 text-zinc-550 font-bold select-none border border-zinc-200 uppercase tracking-wider">ALL PROJECTS</span>

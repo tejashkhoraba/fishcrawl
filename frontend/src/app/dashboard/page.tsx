@@ -248,7 +248,7 @@ export default function LandingPage() {
       {/* Header */}
       <header className="py-4 px-6 md:px-12 flex justify-between items-center bg-transparent shrink-0">
         <Link href="/" className="flex items-center space-x-2">
-          <LogoMark size={28} />
+          <LogoMark size={32} />
           <span className="font-bold text-base tracking-tight text-zinc-900">fishcrawl</span>
         </Link>
 

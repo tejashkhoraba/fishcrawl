@@ -18,22 +18,18 @@ export function LogoMark({ size = 28, className = '', tone = 'dark' }: LogoMarkP
     <svg
       width={size}
       height={size}
-      viewBox="0 0 120 120"
+      viewBox="28 18 724 724"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       role="img"
       aria-label="fishcrawl"
     >
-      <rect width="120" height="120" rx="28" fill={tile} />
-      <g transform="translate(9 8)">
-        <path d="M14 32 L34 50 L14 68 Z" fill={fish} />
-        <path d="M38 28 H60 A24 24 0 0 1 60 76 H38 Z" fill={fish} />
-        <path d="M88 40 L72 52 L88 64 Z" fill={tile} />
-        <path d="M38 28 L50 40 L38 52 Z" fill={tile} />
-        <path d="M42 54 H60 L42 72 Z" fill={tile} />
-        <circle cx="67" cy="40" r="4.2" fill={tile} />
-      </g>
+      <rect x="28" y="18" width="724" height="724" rx="140" fill={tile} />
+      <path d="M183 290 L278 385 L183 478 Z" fill={fish} />
+      <path d="M283 232 H455 Q560 232 580 330 L500 405 L573 425 Q545 527 445 527 H283 Z" fill={fish} />
+      <path d="M283 385 L430 385 L430 515 Z" fill={tile} />
+      <circle cx="476" cy="313" r="24" fill={tile} />
     </svg>
   );
 }

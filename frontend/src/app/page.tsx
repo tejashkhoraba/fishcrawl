@@ -113,7 +113,7 @@ export default function LandingPage() {
       <header className="sticky top-0 z-40 border-b border-zinc-200/70 bg-white/80 backdrop-blur-md">
         <nav className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
           <Link href="/" aria-label="fishcrawl home">
-            <Logo size={26} />
+            <Logo size={30} />
           </Link>
           <div className="hidden items-center gap-7 text-[13px] text-zinc-600 md:flex">
             <a href="#features" className="transition-colors hover:text-zinc-950">Features</a>
@@ -305,7 +305,7 @@ export default function LandingPage() {
       <footer className="border-t border-zinc-200">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-5 py-10 text-[13px] text-zinc-500 md:flex-row md:items-center">
           <div className="flex items-center gap-3">
-            <Logo size={22} />
+            <Logo size={26} />
             <span className="text-zinc-300">·</span>
             <span>Map any website, screen by screen.</span>
           </div>

@@ -93,7 +93,7 @@ export default function SignUpPage() {
           {/* Logo / Title */}
           <div className="text-center space-y-2">
             <div className="inline-flex mb-2">
-              <LogoMark size={40} />
+              <LogoMark size={48} />
             </div>
             <h1 className="text-xl font-bold text-zinc-900">Create your Account</h1>
             <p className="text-xs text-zinc-400 font-semibold">Join Fishcrawl V1 to start mapping user journeys</p>
